@@ -31,11 +31,11 @@ test('the complete rulebook is reachable from all canonical paths', async () => 
 
 test('the generated book contains the current rules, every ability and every shop entry', async () => {
   const html = await readFile(new URL('../web/rulebook/index.html', import.meta.url), 'utf8');
-  assert.match(html, /data-rulebook-version="2026\.11\.15\.3"/);
+  assert.match(html, /data-rulebook-version="2026\.12\.01\.1"/);
   assert.equal(countMatches(html, /class="system-rule-chapter"/g), 25);
-  assert.equal(countMatches(html, /class="book-ability-card"/g), 232);
+  assert.equal(countMatches(html, /class="book-ability-card"/g), 237);
   assert.equal(countMatches(html, /class="book-gear-item"/g), 439);
-  assert.equal(countMatches(html, /class="vocation-guide"/g), 30);
+  assert.equal(countMatches(html, /class="vocation-guide"/g), 31);
   assert.match(html, /<b>31<\/b> навык/);
   assert.match(html, /Снаряжение/);
   assert.match(html, /Хроника мира/);

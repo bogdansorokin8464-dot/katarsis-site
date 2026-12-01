@@ -26,7 +26,7 @@ test('the rulebook carries 25 numbered chapters, new ones included', () => {
   }
   const numbers=[...book.matchAll(/<small>(\d\d) \/ /g)].map(m=>m[1]);
   assert.deepEqual(numbers.slice(0,25),Array.from({length:25},(_,i)=>String(i+1).padStart(2,'0')));
-  assert.match(book,/25 глав · 30 призваний · 31 навык/);
+  assert.match(book,/25 глав · 31 призвание · 31 навык/);
   assert.equal((book.match(/<details/g)||[]).length,(book.match(/<\/details>/g)||[]).length);
 });
 
@@ -149,14 +149,15 @@ test('the memo repeats the same numbers', () => {
 });
 
 test('every page agrees on the release id', () => {
-  assert.equal(version,'2026.11.15.3');
-  assert.match(worker,/VERSION=\{id:'2026\.11\.15\.3'/);
-  assert.match(worker,/title:'Восстановление книги правил'/);
+  assert.equal(version,'2026.12.01.1');
+  assert.match(worker,/VERSION=\{id:'2026\.12\.01\.1'/);
+  assert.match(worker,/title:'Мудрость и Проклятие'/);
+  assert.ok(updates.includes('id="release-2026-12-01-1"'));
   assert.ok(updates.includes('id="release-2026-11-15-3"'));
   assert.ok(updates.includes('id="release-2026-11-15-2"'),'the three vocations release remains in the changelog');
   assert.ok(updates.includes('2026.11.15.2'));
   assert.ok(updates.includes('id="release-2026-11-15-1"'),'the «Вор» release remains in the changelog');
   assert.ok(updates.includes('id="release-2026-11-12-2"'),'the older release remains in the changelog');
-  assert.match(read('web/index.html'),/2026\.11\.15\.3/);
-  assert.match(read('web/site.js'),/CURRENT='2026\.11\.15\.3'/);
+  assert.match(read('web/index.html'),/2026\.12\.01\.1/);
+  assert.match(read('web/site.js'),/CURRENT='2026\.12\.01\.1'/);
 });

@@ -1,4 +1,4 @@
-const VERSION={id:'2026.11.15.3',date:'15 ноября 2026',title:'Восстановление книги правил'};
+const VERSION={id:'2026.12.01.1',date:'1 декабря 2026',title:'Мудрость и Проклятие'};
 const ROUTES=new Map([
  ['/', '/index.html'],['/play','/play/index.html'],['/play/','/play/index.html'],['/play/index.html','/play/index.html'],
  ['/privacy','/privacy.html'],['/terms','/terms.html'],['/gm','/gm.html'],['/gm/','/gm.html'],['/updates','/updates.html'],
