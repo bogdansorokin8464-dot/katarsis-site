@@ -71,10 +71,11 @@ test('creation never fails silently and snapshots never share live arrays', () =
 });
 
 test('the fix ships with a version and a changelog entry', () => {
-  assert.match(read('web/index.html'),/Версия 2026\.11\.15\.3/);
-  assert.match(read('ВЕРСИЯ.txt'),/^2026\.11\.15\.3/);
-  assert.match(worker,/id:'2026\.11\.15\.3'/);
-  assert.match(worker,/title:'Восстановление книги правил'/);
+  assert.match(read('web/index.html'),/Версия 2026\.12\.01\.1/);
+  assert.match(read('ВЕРСИЯ.txt'),/^2026\.12\.01\.1/);
+  assert.match(worker,/id:'2026\.12\.01\.1'/);
+  assert.match(worker,/title:'Мудрость и Проклятие'/);
+  assert.match(updates,/id="release-2026-12-01-1"/);
   assert.match(updates,/id="release-2026-11-15-3"/);
   assert.match(updates,/id="release-2026-11-15-2"/);
   assert.match(updates,/id="release-2026-11-15-1"/);
