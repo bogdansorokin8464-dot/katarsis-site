@@ -4,7 +4,7 @@ import { CONDITIONS, LIMITS, SKILLS, attackDegrees, makeToken, parseDice, random
 import type { ChatMessage, Handout, Token, Weapon } from "../../shared/vtt-core.mjs";
 import { applyDamage, attackRoll, canApplyDamage, checkRoll, diceRoll, distance, formulaText, postRoll, repeatInfo, rollFormula, type Visibility } from "./dice";
 import { Area, Num, Text } from "./fields";
-import { getLayout, readCollection, roomImage, summarize, writeBack } from "./sheets";
+import { getLayout, readCollection, roomImage, sharedSheet, summarize, writeBack } from "./sheets";
 import { uploadImage, useStore } from "./store";
 import { boardApi, ui, useUi, type PanelId } from "./ui";
 
@@ -67,11 +67,13 @@ function TokenEditor({ token }: { token: Token }) {
         return;
       }
       const sum = summarize(entry.snapshot, layout, entry.id);
-      patch({
+      const updated = {
         name: sum.name, image: await roomImage(sum.photo || t.image), hp: sum.hp, hpMax: sum.hpMax, mh: sum.mh, mhMax: sum.mhMax,
         stress: sum.stress, inspiration: sum.inspiration, evasion: sum.evasion, speed: sum.speed, reaction: sum.skills["Реакция"] ?? 0,
         absorb: sum.absorb, armorCells: sum.armorCells, armorUsed: sum.armorUsed, skills: sum.skills, weapons: sum.weapons, conditions: sum.conditions,
-      });
+        sheet: { source: "play", characterId: entry.id, updatedAt: new Date().toISOString(), snapshot: sharedSheet(entry.snapshot) },
+      };
+      s.dispatch({ type: s.isGm ? "token:update" : "token:sync-sheet", payload: { id: t.id, patch: updated } });
       s.notify("Токен обновлён из листа.");
     } catch (error) {
       s.notify(message(error));
@@ -261,13 +263,11 @@ export function TokensPanel() {
   };
   return (
     <div className="vtt-panel-body">
-      {s.isGm && (
-        <div className="vtt-row wrap">
-          <button type="button" className="vtt-btn" onClick={add}>+ Токен</button>
-          <button type="button" className="vtt-btn" onClick={() => ui.set({ modal: "presets" })}>Бестиарий</button>
-          <button type="button" className="vtt-btn" onClick={() => ui.set({ modal: "import" })}>Из листа</button>
-        </div>
-      )}
+      <div className="vtt-row wrap">
+        {s.isGm && <button type="button" className="vtt-btn" onClick={add}>+ Токен</button>}
+        {s.isGm && <button type="button" className="vtt-btn" onClick={() => ui.set({ modal: "presets" })}>Бестиарий</button>}
+        <button type="button" className="vtt-btn" onClick={() => ui.set({ modal: "import" })}>{s.isGm ? "Из листа" : "Поделиться персонажем"}</button>
+      </div>
       <ul className="vtt-token-list">
         {tokens.map((tok) => (
           <li key={tok.id}>

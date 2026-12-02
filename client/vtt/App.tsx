@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Board } from "./board";
 import { Modals } from "./modals";
 import { SidePanel } from "./panels";
+import { PartyView } from "./party";
 import { apiCreateRoom, apiRoom, loadSaved, store, useStore, type Session } from "./store";
 import { boardApi, ui, useUi, type ToolId } from "./ui";
 
@@ -99,7 +100,7 @@ function Lobby() {
         {error && <p className="vtt-hint warn">{error}</p>}
         <button type="button" className="vtt-btn primary big" disabled={busy} onClick={() => void enter()}>{busy ? "Подключение…" : role === "gm" ? (room.trim() ? "Открыть стол" : "Создать стол") : "Войти"}</button>
         <button type="button" className="vtt-btn" onClick={() => void store.connectLocal()}>Локальный стол без сети</button>
-        <p className="vtt-hint">Локальный стол работает в одном браузере: удобно, чтобы подготовить сцену и сохранить её в файл. Для игры по сети нужен запущенный сервер стола; на статическом хостинге доступен только локальный стол.</p>
+        <p className="vtt-hint">Сетевой стол работает на сайте с облачными комнатами или на собственном сервере. Локальный стол без сети сохраняется в этом браузере; на обычном статическом хостинге доступен только он.</p>
       </div>
     </main>
   );
@@ -214,7 +215,11 @@ function Table() {
         <button type="button" className="vtt-btn small" onClick={() => ui.set({ panel: "chat", drawer: true })}>Чат</button>
         <button type="button" className="vtt-btn small" onClick={() => { if (window.confirm("Покинуть стол?")) store.disconnect(); }}>Выйти</button>
       </header>
-      <Toolbar />
+      <nav className="vtt-mode-tabs" aria-label="Режим стола">
+        <button type="button" className={u.view === "party" ? "on" : ""} aria-current={u.view === "party" ? "page" : undefined} onClick={() => ui.set({ view: "party" })}>Режим игры · Партия</button>
+        <button type="button" className={u.view === "board" ? "on" : ""} aria-current={u.view === "board" ? "page" : undefined} onClick={() => ui.set({ view: "board" })}>Карта и инструменты</button>
+      </nav>
+      {u.view === "party" ? <PartyView /> : <><Toolbar />
       <div className="vtt-main">
         <div className="vtt-board-wrap">
           <Board />
@@ -232,7 +237,7 @@ function Table() {
           )}
         </div>
         <SidePanel />
-      </div>
+      </div></>}
       <Modals />
     </div>
   );

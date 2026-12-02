@@ -311,3 +311,31 @@ test('состояние переживает проверку и очистку
   assert.deepEqual([dirty.weapons[0].damage, dirty.weapons[0].ranged, dirty.weapons[0].range], ['1к6', true, 40]);
   assert.deepEqual(sortInitiative([{ value: 10, reaction: 1, d20: 5, tokenId: 'b' }, { value: 10, reaction: 3, d20: 5, tokenId: 'a' }]).map((e) => e.tokenId), ['a', 'b']);
 });
+
+test('игрок делится листом: Мастер и владелец видят его, другие игроки — нет', () => {
+  const snapshot = { fields: ['Ада', 'тайна героя', ...Array(192).fill('')], pips: [true, false], checks: [true], omen: 'Вера', vocation: 'Боец' };
+  const token = makeToken({ id: 'shared-hero', name: 'Ада', kind: 'pc', owner: 'pl-2', hidden: true, sheet: { source: 'play', characterId: 'a', updatedAt: 'today', snapshot } });
+  const action = { type: 'token:join', payload: { token } };
+  let s = createState();
+  assert.equal(canPerform(s, action, PLAYER), true);
+  s = applyAction(s, action, PLAYER);
+  assert.equal(s.tokens['shared-hero'].owner, PLAYER.clientId);
+  assert.equal(s.tokens['shared-hero'].hidden, false);
+  assert.equal(projectState(s, GM).tokens['shared-hero'].sheet.snapshot.fields[1], 'тайна героя');
+  assert.equal(projectState(s, PLAYER).tokens['shared-hero'].sheet.snapshot.fields[1], 'тайна героя');
+  assert.equal(projectState(s, OTHER).tokens['shared-hero'].sheet.snapshot, null);
+  const updated = { type: 'token:sync-sheet', payload: { id: 'shared-hero', patch: { hpMax: 15, sheet: { source: 'play', characterId: 'a', updatedAt: 'next', snapshot } } } };
+  assert.equal(canPerform(s, updated, PLAYER), true);
+  assert.equal(canPerform(s, updated, OTHER), false);
+  assert.equal(canPerform(s, { ...updated, payload: { ...updated.payload, patch: { owner: OTHER.clientId } } }, PLAYER), false);
+  s = applyAction(s, updated, PLAYER);
+  assert.equal(s.tokens['shared-hero'].hpMax, 15);
+});
+
+test('публикация листа ограничена размером и не позволяет игроку добавить НПС', () => {
+  const oversized = { fields: ['x'.repeat(12001)], pips: [], checks: [] };
+  assert.equal(makeToken({ sheet: { source: 'play', snapshot: oversized } }).sheet.snapshot, null);
+  const s = createState();
+  const npc = { type: 'token:join', payload: { token: { kind: 'npc', sheet: { snapshot: { fields: ['A'] } } } } };
+  assert.equal(canPerform(s, npc, PLAYER), false);
+});

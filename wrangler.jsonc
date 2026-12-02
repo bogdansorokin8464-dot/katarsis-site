@@ -4,6 +4,11 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-22",
   "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "VTT_ROOMS", "class_name": "VttRoom" }]
+  },
+  "migrations": [{ "tag": "v1-vtt-rooms", "new_sqlite_classes": ["VttRoom"] }],
+  "ratelimits": [{ "name": "VTT_CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }, { "name": "VTT_UPLOAD_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
   "assets": {
     "directory": "./web", "binding": "ASSETS",
     "run_worker_first": true, "html_handling": "none", "not_found_handling": "none"

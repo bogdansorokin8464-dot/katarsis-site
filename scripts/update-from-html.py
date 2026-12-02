@@ -33,8 +33,12 @@ def asset(m):
  return '/assets/'+name
 h=re.sub(r'data:([a-zA-Z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)',asset,h)
 # CSS/JS additions are kept outside the source rules and character logic.
-h=h.replace('</head>','<meta name="robots" content="index,follow"><link rel="stylesheet" href="/online.css"><link rel="stylesheet" href="/companion.css"></head>',1)
-h=h.replace('</body>','<script src="/online.js" defer></script><script src="/companion.js" defer></script></body>',1)
+h=h.replace('</head>','<meta name="robots" content="index,follow"><link rel="stylesheet" href="/online.css"><link rel="stylesheet" href="/companion.css"><link rel="stylesheet" href="/sheet-enhancements.css"></head>',1)
+h=h.replace('</body>','<script src="/online.js" defer></script><script src="/companion.js" defer></script><script src="/sheet-enhancements.js" defer></script></body>',1)
+# Separate blank template and the online party live outside the standalone app.
+anchor='<button class="portal-button primary" id="portal-sheet-print">Печать / сохранить PDF</button>'
+if anchor not in h: raise RuntimeError('Не найдена кнопка печати листа.')
+h=h.replace(anchor,anchor+'<a class="portal-button" href="/blank-sheet/" target="_blank" rel="noopener">Пустой бланк для печати ↗</a><a class="portal-button" href="/game/">Партия онлайн ↗</a>',1)
 (web/'play').mkdir(exist_ok=True);(web/'play/index.html').write_text(h)
 # Rebuild general materials only; prepare-materials removes withdrawn adventure files.
 import subprocess

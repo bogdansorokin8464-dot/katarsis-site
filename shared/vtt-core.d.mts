@@ -76,7 +76,8 @@ export type Weapon = {
   ammo: number; ammoMax: number; skill: string; notes: string;
 };
 
-export type SheetLink = { source: string; characterId: string; updatedAt: string };
+export type SharedSheet = { fields: string[]; pips: boolean[]; checks: boolean[]; omen: string; vocation: string };
+export type SheetLink = { source: string; characterId: string; updatedAt: string; snapshot?: SharedSheet | null };
 
 export type Token = {
   id: string; name: string; kind: "pc" | "npc"; owner: string | null;

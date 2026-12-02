@@ -476,6 +476,16 @@ export function sanitizeWeapon(w) {
   };
 }
 
+/** Печатные поля листа, которыми игрок явно поделился с Мастером. */
+function sanitizeSharedSheet(value) {
+  if (!value || typeof value !== 'object' || !Array.isArray(value.fields) || value.fields.length > 300) return null;
+  if (value.fields.some(f => typeof f !== 'string' || f.length > 12000)) return null;
+  const data = { fields: value.fields.slice(), pips: Array.isArray(value.pips) ? value.pips.slice(0, 200).map(Boolean) : [],
+    checks: Array.isArray(value.checks) ? value.checks.slice(0, 200).map(Boolean) : [],
+    omen: str(value.omen, 100), vocation: str(value.vocation, 100) };
+  return JSON.stringify(data).length <= 100000 ? data : null;
+}
+
 /** @returns {Token} */
 export function sanitizeToken(t) {
   const src = t && typeof t === 'object' ? t : {};
@@ -522,7 +532,7 @@ export function sanitizeToken(t) {
     invisible: bool(src.invisible),
     hidden: bool(src.hidden),
     notes: str(src.notes, 4000),
-    sheet: src.sheet && typeof src.sheet === 'object' ? { source: str(src.sheet.source, 20) || 'play', characterId: str(src.sheet.characterId, 60), updatedAt: str(src.sheet.updatedAt, 40) } : null,
+    sheet: src.sheet && typeof src.sheet === 'object' ? { source: str(src.sheet.source, 20) || 'play', characterId: str(src.sheet.characterId, 60), updatedAt: str(src.sheet.updatedAt, 40), snapshot: sanitizeSharedSheet(src.sheet.snapshot) } : null,
   };
 }
 
@@ -795,6 +805,8 @@ const GM_ONLY = new Set([
 
 const PLAYER_TOKEN_KEYS = new Set(['name', 'hp', 'mh', 'stress', 'inspiration', 'armorUsed', 'conditions', 'prone', 'notes', 'weapons', 'cover', 'image', 'color', 'sheet']);
 
+const PLAYER_SYNC_KEYS = new Set(['name', 'image', 'hp', 'hpMax', 'mh', 'mhMax', 'stress', 'inspiration', 'evasion', 'speed', 'reaction', 'absorb', 'armorCells', 'armorUsed', 'skills', 'weapons', 'conditions', 'sheet']);
+
 const PLAYER_DRAWINGS = new Set(['path', 'line', 'arrow', 'rect', 'circle', 'text']);
 
 /**
@@ -811,6 +823,8 @@ export function canPerform(state, action, ctx) {
   if (GM_ONLY.has(type)) return false;
   const owned = (id) => !!state.tokens[id] && state.tokens[id].owner === ctx.clientId;
   switch (type) {
+    case 'token:join': return !!p.token && p.token.kind === 'pc' && !!p.token.sheet?.snapshot && Object.values(state.tokens).filter(t => t.owner === ctx.clientId).length < 3;
+    case 'token:sync-sheet': return owned(p.id) && p.patch && typeof p.patch === 'object' && Object.keys(p.patch).every(k => PLAYER_SYNC_KEYS.has(k));
     case 'token:update': {
       if (!p.patch || typeof p.patch !== 'object') return false;
       const keys = Object.keys(p.patch);
@@ -852,6 +866,7 @@ export function projectState(state, ctx) {
     const mine = tok.owner === clientId;
     if (!mine) {
       tok.notes = '';
+      if (tok.sheet) tok.sheet.snapshot = null;
       if (tok.kind === 'npc') { tok.skills = {}; tok.weapons = []; tok.absorb = 0; tok.armorCells = 0; tok.armorUsed = 0; }
     }
     tok.hidden = false;
@@ -894,10 +909,15 @@ export function applyAction(state, action, ctx = { role: 'gm', clientId: '', nam
     case 'map:bg':
       s.map.bg = sanitizeMap({ ...s.map, bg: p.bg ?? null }, s.map).bg;
       break;
+    case 'token:join':
     case 'token:add': {
       if (!p.token || typeof p.token !== 'object') break;
       if (Object.keys(s.tokens).length >= LIMITS.tokens) break;
       const tok = sanitizeToken(p.token);
+      if (action.type === 'token:join') {
+        if (tok.kind !== 'pc' || !tok.sheet?.snapshot) break;
+        tok.owner = ctx.clientId; tok.hidden = false;
+      }
       if (s.tokens[tok.id]) break;
       tok.x = num(tok.x, 0, Math.max(0, s.map.cols - tok.size));
       tok.y = num(tok.y, 0, Math.max(0, s.map.rows - tok.size));
@@ -907,6 +927,7 @@ export function applyAction(state, action, ctx = { role: 'gm', clientId: '', nam
       fogDirty = true;
       break;
     }
+    case 'token:sync-sheet':
     case 'token:update': {
       const tok = s.tokens[p.id];
       if (!tok || !p.patch || typeof p.patch !== 'object') break;

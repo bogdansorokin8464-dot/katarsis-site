@@ -8,6 +8,7 @@ export type PanelId = "tokens" | "turn" | "dice" | "chat" | "notes" | "handouts"
 export type ModalId = "" | "settings" | "import" | "invite" | "handout" | "presets" | "help";
 
 export type UiState = {
+  view: "board" | "party";
   tool: ToolId;
   color: string;
   width: number;
@@ -23,6 +24,7 @@ export type UiState = {
 };
 
 let state: UiState = {
+  view: typeof window !== "undefined" && window.location.pathname.startsWith("/game") ? "party" : "board",
   tool: "select",
   color: "#c5a15e",
   width: 0.12,
