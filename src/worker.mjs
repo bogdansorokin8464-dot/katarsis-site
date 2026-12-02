@@ -13,12 +13,14 @@ const ROUTES=new Map([
  ['/gm/screen/a5.pdf','/gm-screen/a5.pdf'],['/gm/screen/a4.pdf','/gm-screen/a4.pdf'],['/gm/screen/all.pdf','/gm-screen/all.pdf'],
  ['/gm-screen.css','/gm-screen.css'],['/gm-screen.js','/gm-screen.js'],
  ['/memo','/memo.html'],['/memo/','/memo.html'],
+ ['/vtt','/vtt/index.html'],['/vtt/','/vtt/index.html'],['/vtt/index.html','/vtt/index.html'],['/vtt.js','/vtt.js'],['/vtt.css','/vtt.css'],
  ['/cinematic.css','/cinematic.css'],['/cinematic.js','/cinematic.js'],['/home.css','/home.css'],['/site.css','/site.css'],['/site.js','/site.js'],['/online.css','/online.css'],['/online.js','/online.js'],['/companion.js','/companion.js'],['/companion.css','/companion.css'],['/brand-font.css','/brand-font.css'],['/master-nav.js','/master-nav.js'],['/private-session.js','/master-nav.js'],['/robots.txt','/robots.txt']
 ]);
-function headers(response,{asset=false}={}){
+function headers(response,{asset=false,vtt=false}={}){
  const h=new Headers(response.headers);
  h.set('X-Content-Type-Options','nosniff');h.set('Referrer-Policy','same-origin');h.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');h.set('X-Frame-Options','SAMEORIGIN');
- h.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+ const csp="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:"+(vtt?' ws: wss:':'')+"; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+ h.set('Content-Security-Policy',csp);
  h.set('Cache-Control',asset?'public, max-age=31536000, immutable':'no-cache');
  return new Response(response.body,{status:response.status,headers:h});
 }
@@ -37,6 +39,6 @@ export default {async fetch(request,env){
  const destination=new URL(request.url);destination.pathname=target;destination.search='';
  const clean=new Headers(request.headers);clean.delete('cookie');clean.delete('authorization');
  const result=await env.ASSETS.fetch(new Request(destination,{method:request.method,headers:clean}));
- const response=headers(result,{asset:target.startsWith('/assets/')});
+ const response=headers(result,{asset:target.startsWith('/assets/'),vtt:path==='/vtt'||path.startsWith('/vtt/')||path==='/vtt.js'||path==='/vtt.css'});
  return response;
 }};
