@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { NPC_PRESETS, makeToken, validateState } from "../../shared/vtt-core.mjs";
 import type { Handout, NpcPreset } from "../../shared/vtt-core.mjs";
 import { Text } from "./fields";
-import { getLayout, parseSnapshots, readCollection, roomImage, summarize, tokenFromSummary, type SheetEntry, type SheetSummary } from "./sheets";
+import { getLayout, parseSnapshots, readCollection, roomImage, sharedSheet, summarize, tokenFromSummary, type SheetEntry, type SheetSummary, type Snapshot } from "./sheets";
 import { uploadImage, useStore } from "./store";
 import { boardApi, ui, useUi } from "./ui";
 
@@ -162,7 +162,7 @@ function InviteModal() {
     return (
       <>
         <h2>Пригласить игроков</h2>
-        <p className="vtt-hint">Это локальный стол без сети: он хранится только в этом браузере. Чтобы играть вместе, запустите сервер стола и создайте комнату.</p>
+        <p className="vtt-hint">Это локальный стол без сети: он хранится только в этом браузере. Чтобы играть вместе, создайте комнату на сайте с облачными комнатами или на собственном сервере стола.</p>
       </>
     );
   }
@@ -191,15 +191,19 @@ function InviteModal() {
 
 function ImportModal() {
   const s = useStore();
-  const [list, setList] = useState<SheetSummary[]>([]);
+  const [list, setList] = useState<(SheetSummary & { snapshot: Snapshot })[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const add = async (sum: SheetSummary) => {
+  const add = async (sum: SheetSummary & { snapshot: Snapshot }) => {
     try {
+      const snapshot = sharedSheet(sum.snapshot);
       const count = s.state.order.length;
       const image = await roomImage(sum.photo);
       const tok = tokenFromSummary(sum, 2 + (count % 8) * 2, 2 + Math.floor(count / 8) * 2, image);
-      s.dispatch({ type: "token:add", payload: { token: tok } });
+      if (tok.sheet) tok.sheet.snapshot = snapshot;
+      const action = { type: s.isGm ? "token:add" : "token:join", payload: { token: tok } };
+      if (!s.can(action)) throw new Error("Не удалось добавить героя: проверьте лимит персонажей в комнате.");
+      s.dispatch(action);
       ui.set({ modal: "", selected: tok.id, panel: "tokens" });
       boardApi.center(tok.x + 0.5, tok.y + 0.5);
     } catch (err) {
@@ -208,7 +212,7 @@ function ImportModal() {
   };
   const load = async (entries: SheetEntry[]) => {
     const layout = await getLayout();
-    setList(entries.map((entry) => summarize(entry.snapshot, layout, entry.id)));
+    setList(entries.map((entry) => ({ ...summarize(entry.snapshot, layout, entry.id), snapshot: entry.snapshot })));
   };
   const fromCollection = async () => {
     setBusy(true);
@@ -238,7 +242,7 @@ function ImportModal() {
   return (
     <>
       <h2>Персонажи из листов</h2>
-      <p className="vtt-hint">Берём ФЗ и МЗ, Уклонение, скорость, навыки, оружие, броню, стресс, вдохновение и состояния. Позже токен можно записать обратно в лист.</p>
+      <p className="vtt-hint">При добавлении поля и отметки листа отправляются в комнату и становятся видны Мастеру. Портрет загружается отдельно. После изменений в листе нажмите «Обновить из листа» у токена; изменения здоровья со стола можно записать обратно.</p>
       <div className="vtt-row wrap">
         <button type="button" className="vtt-btn" disabled={busy} onClick={() => void fromCollection()}>Обновить список</button>
         <label className="vtt-btn file">

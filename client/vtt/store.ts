@@ -87,7 +87,7 @@ export async function uploadImage(file: File): Promise<string> {
   }
   const res = await fetch(`/vtt/api/rooms/${encodeURIComponent(store.roomId)}/files`, {
     method: "POST",
-    headers: { "Content-Type": file.type, "X-File-Name": encodeURIComponent(file.name) },
+    headers: { "Content-Type": file.type, "X-File-Name": encodeURIComponent(file.name), "X-VTT-Client": clientId(), "X-VTT-Role": store.session?.role || "player", "X-VTT-Key": store.session?.key || "" },
     body: file,
   });
   const data = await readApi(res);
@@ -112,6 +112,7 @@ class RoomTransport implements Transport {
   private mode: "ws" | "poll" = "ws";
   private queue: { id: string; action: Action }[] = [];
   private sending = false;
+  private needsResync = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private abort = new AbortController();
   private id = clientId();
@@ -228,15 +229,18 @@ class RoomTransport implements Transport {
 
   private async pollLoop(onReady: () => void, onFail: (error: Error) => void, initial: Error): Promise<void> {
     this.mode = "poll";
+    this.since = 0; // После смены транспорта обязательно получаем полный снимок.
     let first = true;
     while (!this.stopped) {
       try {
         const res = await fetch(`/vtt/api/rooms/${encodeURIComponent(this.session.room)}/poll?${this.params().toString()}&since=${this.since}`, { signal: this.abort.signal });
         const data = await readApi(res);
         this.since = Number(data.seq) || this.since;
-        if (data.state) this.host.setState(data.state as RoomState, (data.clients as ClientInfo[]) || []);
+        if (data.state && first) this.host.setSession(typeof data.clientId === "string" ? data.clientId : this.id, this.session.role, this.session.name, data.state as RoomState, (data.clients as ClientInfo[]) || []);
+        else if (data.state) this.host.setState(data.state as RoomState, (data.clients as ClientInfo[]) || []);
         else this.host.setClients((data.clients as ClientInfo[]) || []);
         for (const msg of (data.messages as Record<string, unknown>[]) || []) this.handle(msg);
+        if (this.needsResync) { this.needsResync = false; this.since = 0; }
         this.host.setStatus("online");
         if (first) {
           first = false;
@@ -267,8 +271,15 @@ class RoomTransport implements Transport {
           body: JSON.stringify({ ...Object.fromEntries(this.params()), id: item.id, action: item.action }),
           signal: this.abort.signal,
         });
-        const data = await readApi(res);
-        this.since = Math.max(this.since, Number(data.seq) || 0);
+        if (res.status >= 400 && res.status < 500) {
+          const data = await res.json().catch(() => ({})) as { error?: string };
+          this.host.notify(data.error || "Сервер отклонил действие.");
+          this.needsResync = true; // После уже запущенного poll запросить авторитетное состояние.
+          this.queue.shift();
+          continue;
+        }
+        await readApi(res);
+        // Только ответ poll двигает курсор: иначе можно пропустить чужие изменения.
         this.queue.shift();
       } catch (error) {
         if (this.stopped) break;

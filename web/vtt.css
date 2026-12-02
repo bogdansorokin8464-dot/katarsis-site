@@ -285,3 +285,30 @@ a { color: var(--vtt-gold-2); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Режим игры: карточки партии и печатные листы без потери поля боя. */
+.vtt-table { display:flex; flex-direction:column; min-height:0; }
+.vtt-main { flex:1 1 auto; }
+.vtt-mode-tabs { display:flex; gap:4px; padding:0 16px; background:#1c1521; border-bottom:1px solid var(--vtt-line); }
+.vtt-mode-tabs button { border:0; border-bottom:2px solid transparent; background:none; color:var(--vtt-muted); padding:10px 14px; font-weight:600; }
+.vtt-mode-tabs button.on { color:var(--vtt-gold-2); border-color:var(--vtt-gold); }
+.vtt-party { flex:1 1 auto; min-height:0; overflow:auto; padding:clamp(20px,3vw,42px); background:radial-gradient(ellipse at top right,#3c2942 0,transparent 48%),#17111b; }
+.vtt-party-top { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:26px; }
+.vtt-party-eyebrow { color:var(--vtt-gold); letter-spacing:.16em; font-size:10px; font-weight:700; }
+.vtt-party h2 { font:32px/1.2 Georgia,serif; margin:6px 0; }
+.vtt-party-top p,.vtt-party-empty p { color:var(--vtt-muted); max-width:650px; }
+.vtt-party-layout { display:grid; grid-template-columns:minmax(240px,340px) minmax(0,1fr); gap:24px; }
+.vtt-party-cards { display:grid; gap:12px; align-content:start; }
+.vtt-party-card { text-align:left; width:100%; padding:18px; border:1px solid #493b50; border-radius:12px; background:linear-gradient(145deg,#2b2131,#211a27); color:var(--vtt-text); }
+.vtt-party-card:hover,.vtt-party-card.selected { border-color:var(--vtt-gold); background:#302638; }
+.vtt-party-card-top { display:flex; gap:12px; align-items:center; }
+.vtt-party-avatar { display:grid; place-items:center; width:46px; height:46px; flex:none; border-radius:50%; background-size:cover; background-position:center; font:22px Georgia,serif; }
+.vtt-party-card-top b { display:block; font:19px Georgia,serif; }.vtt-party-card-top small { display:block; margin-top:4px; color:var(--vtt-muted); }
+.vtt-party-resources { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:17px 0 10px; }
+.vtt-party-resources span { color:var(--vtt-muted); font-size:10px; }.vtt-party-resources strong { display:block; color:var(--vtt-text); font-size:16px; }.vtt-party-resources i { font-style:normal; color:var(--vtt-muted); font-size:11px; }
+.vtt-party-meta,.vtt-party-link { display:block; color:var(--vtt-muted); font-size:11px; }.vtt-party-link { color:var(--vtt-gold-2); margin-top:12px; }
+.vtt-party-details { min-width:0; background:#211a27; border:1px solid #403345; border-radius:12px; padding:20px; }
+.vtt-party-detail-head { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:12px; }.vtt-party-detail-head h3 { font:24px Georgia,serif; margin-top:4px; }
+.vtt-party-sheet { display:block; width:100%; height:min(75vh,1000px); margin-top:14px; background:#e9e2e7; border:0; border-radius:8px; }
+.vtt-party-placeholder,.vtt-party-empty { color:var(--vtt-muted); padding:30px; border:1px dashed #514056; border-radius:10px; }.vtt-party-empty { margin-bottom:20px; }.vtt-party-empty h3 { color:var(--vtt-text); margin-bottom:8px; }
+@media(max-width:760px){ .vtt-party { padding:18px 14px; }.vtt-party-top { align-items:start; flex-direction:column; }.vtt-party-layout { grid-template-columns:1fr; }.vtt-party-cards { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }.vtt-party-sheet { height:70vh; }.vtt-mode-tabs { padding:0 5px; }.vtt-mode-tabs button { font-size:12px; } }

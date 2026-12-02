@@ -1,3 +1,5 @@
+import { routeVtt, VttRoom } from './vtt-cloud.mjs';
+export { VttRoom };
 const VERSION={id:'2026.12.01.1',date:'1 декабря 2026',title:'Мудрость и Проклятие'};
 const ROUTES=new Map([
  ['/', '/index.html'],['/play','/play/index.html'],['/play/','/play/index.html'],['/play/index.html','/play/index.html'],
@@ -13,7 +15,8 @@ const ROUTES=new Map([
  ['/gm/screen/a5.pdf','/gm-screen/a5.pdf'],['/gm/screen/a4.pdf','/gm-screen/a4.pdf'],['/gm/screen/all.pdf','/gm-screen/all.pdf'],
  ['/gm-screen.css','/gm-screen.css'],['/gm-screen.js','/gm-screen.js'],
  ['/memo','/memo.html'],['/memo/','/memo.html'],
- ['/vtt','/vtt/index.html'],['/vtt/','/vtt/index.html'],['/vtt/index.html','/vtt/index.html'],['/vtt.js','/vtt.js'],['/vtt.css','/vtt.css'],
+ ['/vtt','/vtt/index.html'],['/vtt/','/vtt/index.html'],['/vtt/index.html','/vtt/index.html'],['/game','/vtt/index.html'],['/game/','/vtt/index.html'],['/vtt.js','/vtt.js'],['/vtt.css','/vtt.css'],
+ ['/blank-sheet','/blank-sheet/index.html'],['/blank-sheet/','/blank-sheet/index.html'],['/blank-sheet.js','/blank-sheet.js'],['/sheet-enhancements.js','/sheet-enhancements.js'],['/sheet-enhancements.css','/sheet-enhancements.css'],
  ['/cinematic.css','/cinematic.css'],['/cinematic.js','/cinematic.js'],['/home.css','/home.css'],['/site.css','/site.css'],['/site.js','/site.js'],['/online.css','/online.css'],['/online.js','/online.js'],['/companion.js','/companion.js'],['/companion.css','/companion.css'],['/brand-font.css','/brand-font.css'],['/master-nav.js','/master-nav.js'],['/private-session.js','/master-nav.js'],['/robots.txt','/robots.txt']
 ]);
 function headers(response,{asset=false,vtt=false}={}){
@@ -26,6 +29,7 @@ function headers(response,{asset=false,vtt=false}={}){
 }
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
+ if(path.startsWith('/vtt/api/')||path==='/vtt/ws') return routeVtt(request,env);
  if(!['GET','HEAD'].includes(request.method))return headers(new Response('Метод не поддерживается',{status:405,headers:{Allow:'GET, HEAD'}}));
  if(path==='/login')return new Response(null,{status:302,headers:{Location:'/gm','Cache-Control':'no-store'}});
  if(path==='/api/version')return headers(Response.json(VERSION));
@@ -39,6 +43,6 @@ export default {async fetch(request,env){
  const destination=new URL(request.url);destination.pathname=target;destination.search='';
  const clean=new Headers(request.headers);clean.delete('cookie');clean.delete('authorization');
  const result=await env.ASSETS.fetch(new Request(destination,{method:request.method,headers:clean}));
- const response=headers(result,{asset:target.startsWith('/assets/'),vtt:path==='/vtt'||path.startsWith('/vtt/')||path==='/vtt.js'||path==='/vtt.css'});
+ const response=headers(result,{asset:target.startsWith('/assets/'),vtt:path==='/vtt'||path.startsWith('/vtt/')||path==='/game'||path==='/game/'||path==='/vtt.js'||path==='/vtt.css'});
  return response;
 }};

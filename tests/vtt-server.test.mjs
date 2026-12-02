@@ -49,7 +49,13 @@ test('страница стола отдаётся с разрешением Web
     const homeCsp = home.headers.get('content-security-policy') || '';
     assert.match(homeCsp, /connect-src 'self' data: blob:;/);
     assert.doesNotMatch(homeCsp, /ws:/);
-    for (const [path, type] of [['/vtt.js', /javascript/], ['/vtt.css', /text\/css/]]) {
+    const game = await fetch(`${base}/game/`);
+    assert.equal(game.status, 200);
+    assert.match(game.headers.get('content-security-policy') || '', /ws: wss:/);
+    const blank = await fetch(`${base}/blank-sheet/`);
+    assert.equal(blank.status, 200);
+    assert.match(await blank.text(), /Пустой лист персонажа/);
+    for (const [path, type] of [['/vtt.js', /javascript/], ['/vtt.css', /text\/css/], ['/blank-sheet.js', /javascript/], ['/sheet-enhancements.js', /javascript/], ['/sheet-enhancements.css', /text\/css/]]) {
       const res = await fetch(base + path);
       assert.equal(res.status, 200);
       assert.match(res.headers.get('content-type') || '', type);

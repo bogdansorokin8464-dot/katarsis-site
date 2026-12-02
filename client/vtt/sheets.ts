@@ -2,7 +2,7 @@
 // Формат снимка: fields — значения всех редактируемых полей листа по порядку, pips — отметки шкал,
 // checks — состояния, modules — служебные разделы. Порядок берётся из самой страницы листа.
 import { ARMOR, SKILLS, makeToken, uid } from "../../shared/vtt-core.mjs";
-import type { Token, Weapon } from "../../shared/vtt-core.mjs";
+import type { SharedSheet, Token, Weapon } from "../../shared/vtt-core.mjs";
 import { store, uploadImage } from "./store";
 
 export type Snapshot = {
@@ -227,6 +227,18 @@ export function summarize(snapshot: Snapshot, layout: Layout, characterId = ""):
     omen: snapshot.omen || "",
     vocation: snapshot.vocation || "",
   };
+}
+
+/** Только поля печатного листа; портрет загружается отдельно, другие данные браузера не передаются. */
+export function sharedSheet(snapshot: Snapshot): SharedSheet {
+  const data: SharedSheet = {
+    fields: snapshot.fields.slice(), pips: (snapshot.pips || []).map(Boolean), checks: (snapshot.checks || []).map(Boolean),
+    omen: snapshot.omen || "", vocation: snapshot.vocation || "",
+  };
+  if (data.fields.length > 300 || data.fields.some((f) => typeof f !== "string" || f.length > 12000) || JSON.stringify(data).length > 100000) {
+    throw new Error("Лист слишком большой для отправки в комнату. Сократите записи и попробуйте ещё раз.");
+  }
+  return data;
 }
 
 export function tokenFromSummary(sum: SheetSummary, x: number, y: number, image = sum.photo): Token {
