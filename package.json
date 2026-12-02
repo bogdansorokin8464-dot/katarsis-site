@@ -14,7 +14,8 @@
     "prepare:materials": "node scripts/prepare-materials.mjs",
     "build:rulebook": "node scripts/build-rulebook.mjs",
     "typecheck": "tsc --noEmit",
-    "build:companion": "npm run typecheck && node scripts/build-companion.mjs"
+    "build:companion": "npm run typecheck && node scripts/build-companion.mjs",
+    "build:vtt": "npm run typecheck && node scripts/build-vtt.mjs"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
